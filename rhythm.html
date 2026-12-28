@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FOUR BEAT — 4K Rhythm Game</title>
+<style>
+:root{color-scheme:dark;--bg:#090d1b;--panel:#111a31;--cyan:#55e7ff;--pink:#ff65b8;--purple:#a78bfa;--lime:#b6f36b}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#1c2c52 0%,#0b1021 48%,#070a14 100%);color:#f5f7ff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;align-items:center;justify-content:center;padding:20px}
+.app{width:min(100%,760px)}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.brand{font-weight:900;letter-spacing:.18em;font-size:clamp(20px,4vw,30px)}.brand span{color:var(--cyan)}
+.sub{color:#91a0c4;font-size:12px;letter-spacing:.16em}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.stat{background:#111a31cc;border:1px solid #29395d;border-radius:12px;padding:10px;text-align:center}
+.stat small{display:block;color:#8fa0c8;font-size:10px;letter-spacing:.12em}.stat strong{font-size:clamp(17px,3vw,24px);font-variant-numeric:tabular-nums}
+.game{position:relative;height:min(66vh,590px);min-height:420px;background:linear-gradient(180deg,#0c1429,#0b1020);border:1px solid #34466d;border-radius:18px;overflow:hidden;box-shadow:0 20px 70px #0008}
+.game:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 39px,#ffffff08 40px),radial-gradient(ellipse at 50% 0%,#243d6b66,transparent 65%);pointer-events:none}
+.lanes{position:absolute;inset:0;display:grid;grid-template-columns:repeat(4,1fr);padding:0 8px}
+.lane{position:relative;border-left:1px solid #34466b88;background:linear-gradient(180deg,#18274722,#111a3022)}
+.lane:last-child{border-right:1px solid #34466b88}
+.lane:nth-child(1){--lane:var(--cyan)}.lane:nth-child(2){--lane:var(--pink)}.lane:nth-child(3){--lane:var(--purple)}.lane:nth-child(4){--lane:var(--lime)}
+.lane.active{background:linear-gradient(180deg,color-mix(in srgb,var(--lane) 23%,transparent),transparent 70%)}
+.hitline{position:absolute;left:8px;right:8px;bottom:88px;height:3px;background:#fff;box-shadow:0 0 12px #fff,0 0 25px var(--cyan);z-index:3}
+.hitline:after{content:"";position:absolute;inset:-8px 0;background:linear-gradient(90deg,transparent,#55e7ff44,transparent);filter:blur(5px)}
+.keyrow{position:absolute;left:8px;right:8px;bottom:22px;display:grid;grid-template-columns:repeat(4,1fr);z-index:4;gap:8px}
+.key{border:1px solid color-mix(in srgb,var(--lane) 70%,#34466b);border-radius:10px;height:52px;background:#111a31;color:var(--lane);font-size:20px;font-weight:900;box-shadow:inset 0 0 16px color-mix(in srgb,var(--lane) 10%,transparent);transition:.08s}
+.key.pressed{background:color-mix(in srgb,var(--lane) 30%,#111a31);transform:translateY(2px);box-shadow:0 0 22px color-mix(in srgb,var(--lane) 50%,transparent)}
+.note{position:absolute;width:calc(25% - 14px);height:18px;left:calc(var(--col)*25% + 7px);top:0;border-radius:7px;background:var(--lane);box-shadow:0 0 14px color-mix(in srgb,var(--lane) 75%,transparent),inset 0 2px 0 #ffffff88;z-index:2}
+.note:after{content:"";position:absolute;inset:4px 8px;border-radius:5px;background:#ffffff66}
+.feedback{position:absolute;top:36%;left:0;right:0;text-align:center;font-size:clamp(22px,5vw,36px);font-weight:1000;letter-spacing:.08em;text-shadow:0 3px 20px #000;z-index:5;pointer-events:none}
+.feedback.perfect{color:#fff}.feedback.great{color:var(--cyan)}.feedback.good{color:var(--lime)}.feedback.miss{color:var(--pink)}
+.overlay{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;background:#070b18d9;backdrop-filter:blur(8px)}
+.overlay.hidden{display:none}.modal{max-width:430px}.modal h1{font-size:clamp(30px,7vw,48px);line-height:1;margin:0 0 12px;letter-spacing:.04em}.modal h1 span{color:var(--cyan)}.modal p{color:#aab7d7;line-height:1.65}
+button{cursor:pointer;font:inherit}.primary{border:0;border-radius:999px;padding:13px 28px;color:#07101d;background:linear-gradient(90deg,var(--cyan),#9cf5e7);font-weight:900;letter-spacing:.08em;box-shadow:0 8px 30px #55e7ff33}
+.controls{display:flex;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+.secondary{border:1px solid #34466b;border-radius:999px;padding:9px 16px;color:#c8d4f4;background:#111a31}
+.hint{text-align:center;color:#8797bb;font-size:12px;margin-top:12px}
+@media(max-width:520px){body{padding:10px}.game{min-height:400px;height:62vh}.stats{gap:5px}.stat{padding:8px 3px}.hitline{bottom:82px}.keyrow{bottom:17px}.key{height:50px}}
+</style>
+</head>
+<body>
+<main class="app">
+<header><div><div class="brand">FOUR <span>BEAT</span></div><div class="sub">4-KEY RHYTHM CHALLENGE</div></div><div class="sub">D · F · J · K</div></header>
+<section class="stats" aria-label="게임 기록">
+ <div class="stat"><small>SCORE</small><strong id="score">0</strong></div><div class="stat"><small>COMBO</small><strong id="combo">0</strong></div><div class="stat"><small>ACCURACY</small><strong id="accuracy">100.0%</strong></div><div class="stat"><small>JUDGEMENT</small><strong id="judgement">—</strong></div>
+</section>
+<section class="game" id="game" aria-label="리듬 게임 플레이 영역">
+ <div class="lanes" id="lanes">
+  <div class="lane" data-lane="0"></div><div class="lane" data-lane="1"></div><div class="lane" data-lane="2"></div><div class="lane" data-lane="3"></div>
+ </div>
+ <div class="hitline"></div>
+ <div class="keyrow"><button class="key" data-key="d" style="--lane:var(--cyan)">D</button><button class="key" data-key="f" style="--lane:var(--pink)">F</button><button class="key" data-key="j" style="--lane:var(--purple)">J</button><button class="key" data-key="k" style="--lane:var(--lime)">K</button></div>
+ <div class="feedback" id="feedback"></div>
+ <div class="overlay" id="overlay"><div class="modal"><h1>READY TO<br><span>BEAT?</span></h1><p>노트가 판정선에 도착할 때<br><b>D · F · J · K</b> 키를 눌러 보세요.<br>정확한 타이밍일수록 높은 점수를 얻습니다!</p><button class="primary" id="start">게임 시작</button></div></div>
+</section>
+<div class="controls"><button class="secondary" id="pause">Ⅱ 일시정지</button><button class="secondary" id="restart">↻ 다시 시작</button><button class="secondary" id="sound">♪ 사운드 ON</button></div>
+<div class="hint">키보드 D / F / J / K 또는 아래 레인 버튼을 사용하세요.</div>
+</main>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const lanes=[...document.querySelectorAll('.lane')], keys=[...document.querySelectorAll('.key')];
+const keyMap={d:0,f:1,j:2,k:3}, colors=['var(--cyan)','var(--pink)','var(--purple)','var(--lime)'];
+let notes=[],running=false,paused=false,started=false,raf=0,last=0,spawnAt=0,score=0,combo=0,maxCombo=0,total=0,earned=0,counts={PERFECT:0,GREAT:0,GOOD:0,MISS:0},soundOn=true,audio=null,feedbackTimer=0;
+const hitY=()=> $('game').clientHeight-97;
+const travel=1450, beat=520;
+function audioReady(){if(!audio){const AC=window.AudioContext||window.webkitAudioContext;if(AC)audio=new AC()}if(audio&&audio.state==='suspended')audio.resume()}
+function beep(freq=440,duration=.07){if(!soundOn)return;audioReady();if(!audio)return;const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.value=freq;g.gain.setValueAtTime(.07,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+duration)}
+function updateStats(){ $('score').textContent=score.toLocaleString();$('combo').textContent=combo;$('accuracy').textContent=(total?earned/total*100:100).toFixed(1)+'%';$('judgement').textContent=Object.values(counts).reduce((a,b)=>a+b,0)}
+function say(text,kind){const el=$('feedback');el.textContent=text;el.className='feedback '+kind;clearTimeout(feedbackTimer);feedbackTimer=setTimeout(()=>el.textContent='',380)}
+function spawn(time){const col=Math.floor(Math.random()*4),el=document.createElement('div');el.className='note';el.style.setProperty('--col',col);el.style.setProperty('--lane',colors[col]);$('game').appendChild(el);notes.push({col,time,el,done:false})}
+function reset(){cancelAnimationFrame(raf);notes.forEach(n=>n.el.remove());notes=[];score=combo=maxCombo=total=earned=0;counts={PERFECT:0,GREAT:0,GOOD:0,MISS:0};last=0;spawnAt=performance.now()+700;running=false;paused=false;started=false;$('pause').textContent='Ⅱ 일시정지';$('overlay').classList.remove('hidden');$('overlay').querySelector('h1').innerHTML='READY TO<br><span>BEAT?</span>';$('overlay').querySelector('p').innerHTML='노트가 판정선에 도착할 때<br><b>D · F · J · K</b> 키를 눌러 보세요.<br>정확한 타이밍일수록 높은 점수를 얻습니다!';$('start').textContent='게임 시작';$('start').onclick=start;updateStats();$('feedback').textContent=''}
+function start(){audioReady();$('overlay').classList.add('hidden');running=true;paused=false;started=true;last=performance.now();spawnAt=last+650;raf=requestAnimationFrame(loop)}
+function loop(now){if(!running||paused)return;const dt=now-last;last=now;
+ if(now>=spawnAt){spawn(now+travel);spawnAt+=beat*(Math.random()<.18?1.5:1)}
+ for(let i=notes.length-1;i>=0;i--){const n=notes[i],y=hitY()-(n.time-now)/travel*hitY();n.el.style.transform='translateY('+y+'px)';if(now-n.time>155){miss(n);notes.splice(i,1)}}
+ if(now-(startedAt||now)>0){} 
+ raf=requestAnimationFrame(loop)}
+let startedAt=0;
+function judge(col){if(!running||paused)return;const now=performance.now();let best=-1,bestDiff=Infinity;for(let i=0;i<notes.length;i++){const n=notes[i];if(n.col!==col)continue;const d=Math.abs(now-n.time);if(d<bestDiff){bestDiff=d;best=i}}
+ if(best<0||bestDiff>155){say('空打', 'miss');beep(180,.05);return}
+ const n=notes.splice(best,1)[0];n.el.remove();let name,points,weight,cls;
+ if(bestDiff<=45){name='PERFECT';points=1000;weight=1;cls='perfect'}else if(bestDiff<=90){name='GREAT';points=700;weight=.7;cls='great'}else{name='GOOD';points=400;weight=.4;cls='good'}
+ score+=points+Math.min(combo,100)*5;combo++;maxCombo=Math.max(combo,maxCombo);total++;earned+=weight;counts[name]++;say(name,cls);$('judgement').textContent=name;beep([660,540,420][['PERFECT','GREAT','GOOD'].indexOf(name)],.06);updateStats()}
+function miss(n){n.el.remove();combo=0;total++;counts.MISS++;say('MISS','miss');$('judgement').textContent='MISS';updateStats()}
+function press(col){keys[col].classList.add('pressed');lanes[col].classList.add('active');judge(col)}
+function release(col){keys[col].classList.remove('pressed');lanes[col].classList.remove('active')}
+document.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(keyMap[k]!==undefined&&!e.repeat){e.preventDefault();press(keyMap[k])}if(k===' '&&started){e.preventDefault();togglePause()}});
+document.addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(keyMap[k]!==undefined)release(keyMap[k])});
+keys.forEach((el,i)=>{el.addEventListener('pointerdown',e=>{e.preventDefault();press(i)});['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,()=>release(i)))});
+function togglePause(){if(!started)return;if(!paused){paused=true;running=false;cancelAnimationFrame(raf);$('overlay').classList.remove('hidden');$('overlay').querySelector('h1').innerHTML='PAUSED';$('overlay').querySelector('p').textContent='잠시 쉬어 가세요. 준비되면 계속하기를 누르세요.';$('start').textContent='계속하기';$('start').onclick=()=>{paused=false;running=true;last=performance.now();spawnAt=Math.max(spawnAt,last+200);$('overlay').classList.add('hidden');raf=requestAnimationFrame(loop)};$('pause').textContent='▶ 계속하기'}else{paused=false;running=true;last=performance.now();$('overlay').classList.add('hidden');raf=requestAnimationFrame(loop)}}
+$('start').onclick=start;$('pause').onclick=()=>{if(paused){$('start').click()}else togglePause()};$('restart').onclick=reset;$('sound').onclick=()=>{soundOn=!soundOn;$('sound').textContent=soundOn?'♪ 사운드 ON':'♪ 사운드 OFF';if(soundOn)beep(660)};
+reset();
+})();
+</script>
+</body>
+</html>
