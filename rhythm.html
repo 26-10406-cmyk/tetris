@@ -63,7 +63,7 @@ button{cursor:pointer;font:inherit}.primary{border:0;border-radius:999px;padding
 const $=id=>document.getElementById(id);
 const lanes=[...document.querySelectorAll('.lane')], keys=[...document.querySelectorAll('.key')];
 const keyMap={d:0,f:1,j:2,k:3}, colors=['var(--cyan)','var(--pink)','var(--purple)','var(--lime)'];
-let notes=[],running=false,paused=false,started=false,raf=0,last=0,spawnAt=0,score=0,combo=0,maxCombo=0,total=0,earned=0,counts={PERFECT:0,GREAT:0,GOOD:0,MISS:0},soundOn=true,audio=null,feedbackTimer=0;
+let notes=[],running=false,paused=false,started=false,raf=0,last=0,spawnAt=0,pausedAt=0,score=0,combo=0,maxCombo=0,total=0,earned=0,counts={PERFECT:0,GREAT:0,GOOD:0,MISS:0},soundOn=true,audio=null,feedbackTimer=0;
 const hitY=()=> $('game').clientHeight-97;
 const travel=1450, beat=520;
 function audioReady(){if(!audio){const AC=window.AudioContext||window.webkitAudioContext;if(AC)audio=new AC()}if(audio&&audio.state==='suspended')audio.resume()}
@@ -90,8 +90,8 @@ function release(col){keys[col].classList.remove('pressed');lanes[col].classList
 document.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(keyMap[k]!==undefined&&!e.repeat){e.preventDefault();press(keyMap[k])}if(k===' '&&started){e.preventDefault();togglePause()}});
 document.addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(keyMap[k]!==undefined)release(keyMap[k])});
 keys.forEach((el,i)=>{el.addEventListener('pointerdown',e=>{e.preventDefault();press(i)});['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,()=>release(i)))});
-function togglePause(){if(!started)return;if(!paused){paused=true;running=false;cancelAnimationFrame(raf);$('overlay').classList.remove('hidden');$('overlay').querySelector('h1').innerHTML='PAUSED';$('overlay').querySelector('p').textContent='잠시 쉬어 가세요. 준비되면 계속하기를 누르세요.';$('start').textContent='계속하기';$('start').onclick=()=>{paused=false;running=true;last=performance.now();spawnAt=Math.max(spawnAt,last+200);$('overlay').classList.add('hidden');raf=requestAnimationFrame(loop)};$('pause').textContent='▶ 계속하기'}else{paused=false;running=true;last=performance.now();$('overlay').classList.add('hidden');raf=requestAnimationFrame(loop)}}
-$('start').onclick=start;$('pause').onclick=()=>{if(paused){$('start').click()}else togglePause()};$('restart').onclick=reset;$('sound').onclick=()=>{soundOn=!soundOn;$('sound').textContent=soundOn?'♪ 사운드 ON':'♪ 사운드 OFF';if(soundOn)beep(660)};
+function resume(){const shift=performance.now()-pausedAt;notes.forEach(n=>n.time+=shift);spawnAt+=shift;paused=false;running=true;last=performance.now();$('overlay').classList.add('hidden');$('pause').textContent='Ⅱ 일시정지';raf=requestAnimationFrame(loop)}\nfunction togglePause(){if(!started)return;if(!paused){paused=true;running=false;pausedAt=performance.now();cancelAnimationFrame(raf);$('overlay').classList.remove('hidden');$('overlay').querySelector('h1').innerHTML='PAUSED';$('overlay').querySelector('p').textContent='잠시 쉬어 가세요. 준비되면 계속하기를 누르세요.';$('start').textContent='계속하기';$('start').onclick=resume;$('pause').textContent='▶ 계속하기'}else resume()}
+$('start').onclick=start;$('pause').onclick=()=>{if(paused)resume();else togglePause()};$('restart').onclick=reset;$('sound').onclick=()=>{soundOn=!soundOn;$('sound').textContent=soundOn?'♪ 사운드 ON':'♪ 사운드 OFF';if(soundOn)beep(660)};
 reset();
 })();
 </script>
